@@ -1,0 +1,169 @@
+@model SupplyChainSystem.Models.ViewModels.DashboardViewModel
+@{
+    ViewData["Title"] = "Reports";
+}
+
+<div class="row mb-4">
+    <div class="col-12">
+        <h1>
+            <i class="fas fa-chart-bar"></i> Supply Chain Reports
+        </h1>
+        <p class="text-muted">Comprehensive overview of shipped and received goods</p>
+    </div>
+</div>
+
+<!-- Summary Statistics -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body text-center">
+                <i class="fas fa-shipping-fast fa-2x mb-2"></i>
+                <h3>@Model.TotalShipped</h3>
+                <p class="mb-0">Total Units Shipped</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center">
+                <i class="fas fa-check-circle fa-2x mb-2"></i>
+                <h3>@Model.TotalReceived</h3>
+                <p class="mb-0">Total Units Received</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body text-center">
+                <i class="fas fa-clock fa-2x mb-2"></i>
+                <h3>@Model.PendingCount</h3>
+                <p class="mb-0">Pending Shipments</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body text-center">
+                <i class="fas fa-warehouse fa-2x mb-2"></i>
+                <h3>@Model.TotalInventory</h3>
+                <p class="mb-0">Current Inventory</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Efficiency Metrics -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-percentage"></i> Delivery Efficiency
+                </h5>
+            </div>
+            <div class="card-body">
+                @{
+                    var efficiency = Model.TotalShipped > 0 ? (Model.TotalReceived * 100) / Model.TotalShipped : 0;
+                    var pendingUnits = Model.TotalShipped - Model.TotalReceived;
+                }
+                <div class="row">
+                    <div class="col-6 text-center">
+                        <h2 class="text-success">@efficiency.ToString("F1")%</h2>
+                        <p class="text-muted mb-0">Received Rate</p>
+                    </div>
+                    <div class="col-6 text-center">
+                        <h2 class="text-warning">@pendingUnits</h2>
+                        <p class="text-muted mb-0">Units in Transit</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-warehouse"></i> Warehouse Status
+                </h5>
+            </div>
+            <div class="card-body">
+                @{
+                    var capacityPercentage = (Model.TotalInventory * 100) / Model.WarehouseCapacity;
+                    var capacityClass = capacityPercentage >= 90 ? "text-danger" : capacityPercentage >= 75 ? "text-warning" : "text-success";
+                }
+                <div class="row">
+                    <div class="col-6 text-center">
+                        <h2 class="@capacityClass">@capacityPercentage.ToString("F1")%</h2>
+                        <p class="text-muted mb-0">Capacity Used</p>
+                    </div>
+                    <div class="col-6 text-center">
+                        <h2 class="text-info">@Model.AvailableCapacity</h2>
+                        <p class="text-muted mb-0">Units Available</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Tables -->
+<div class="row">
+    <div class="col-12 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-table"></i> All Shipments Summary
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped" id="shipmentsTable">
+                        <thead>
+                            <tr>
+                                <th>Product ID</th>
+                                <th>Quantity</th>
+                                <th>Shipment Date</th>
+                                <th>Status</th>
+                                <th>Shipped By</th>
+                                <th>Received By</th>
+                                <th>Received Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var shipment in Model.PendingShipments.Concat(Model.ReceivedShipments).OrderBy(s => s.ShipmentDate))
+                            {
+                                <tr>
+                                    <td><strong>@shipment.ProductId</strong></td>
+                                    <td>@shipment.Quantity</td>
+                                    <td>@shipment.ShipmentDate.ToString("yyyy-MM-dd")</td>
+                                    <td>
+                                        @if (shipment.IsReceived)
+                                        {
+                                            <span class="badge bg-success">Received</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning">Pending</span>
+                                        }
+                                    </td>
+                                    <td>@shipment.CreatedByUserId</td>
+                                    <td>@(shipment.ReceivedByUserId ?? "-")</td>
+                                    <td>@(shipment.ReceivedDate?.ToString("yyyy-MM-dd HH:mm") ?? "-")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <a href="@Url.Action("Dashboard", "Home")" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back to Dashboard
+        </a>
+    </div>
+</div>

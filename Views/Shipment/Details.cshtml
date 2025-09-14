@@ -1,0 +1,171 @@
+@model SupplyChainSystem.Models.Shipment
+@{
+    ViewData["Title"] = "Shipment Details";
+}
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">
+                    <i class="fas fa-box"></i> Shipment Details - @Model.ProductId
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-sm-4 fw-bold">Product ID:</div>
+                    <div class="col-sm-8">@Model.ProductId</div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-sm-4 fw-bold">Quantity:</div>
+                    <div class="col-sm-8">@Model.Quantity units</div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-sm-4 fw-bold">Shipment Date:</div>
+                    <div class="col-sm-8">@Model.ShipmentDate.ToString("yyyy-MM-dd")</div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-sm-4 fw-bold">Created Date:</div>
+                    <div class="col-sm-8">@Model.CreatedDate.ToString("yyyy-MM-dd HH:mm")</div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-sm-4 fw-bold">Created By:</div>
+                    <div class="col-sm-8">@Model.CreatedByUserId</div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-sm-4 fw-bold">Status:</div>
+                    <div class="col-sm-8">
+                        @if (Model.IsReceived)
+                        {
+                            <span class="badge bg-success">
+                                <i class="fas fa-check-circle"></i> Received
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-warning">
+                                <i class="fas fa-clock"></i> Pending
+                            </span>
+                        }
+                    </div>
+                </div>
+
+                @if (Model.IsReceived)
+                {
+                    <div class="row mb-3">
+                        <div class="col-sm-4 fw-bold">Received Date:</div>
+                        <div class="col-sm-8">@Model.ReceivedDate?.ToString("yyyy-MM-dd HH:mm")</div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-sm-4 fw-bold">Received By:</div>
+                        <div class="col-sm-8">@Model.ReceivedByUserId</div>
+                    </div>
+                }
+
+                @if (!string.IsNullOrEmpty(Model.Notes))
+                {
+                    <div class="row mb-3">
+                        <div class="col-sm-4 fw-bold">Notes:</div>
+                        <div class="col-sm-8">@Model.Notes</div>
+                    </div>
+                }
+
+                <div class="mt-4">
+                    <a href="@Url.Action("Dashboard", "Home")" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i> Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-line"></i> Shipment Timeline
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <div class="timeline-marker bg-primary"></div>
+                        <div class="timeline-content">
+                            <h6>Shipment Created</h6>
+                            <p class="text-muted mb-1">@Model.CreatedDate.ToString("MMM dd, yyyy HH:mm")</p>
+                            <small>By @Model.CreatedByUserId</small>
+                        </div>
+                    </div>
+
+                    @if (Model.IsReceived)
+                    {
+                        <div class="timeline-item">
+                            <div class="timeline-marker bg-success"></div>
+                            <div class="timeline-content">
+                                <h6>Shipment Received</h6>
+                                <p class="text-muted mb-1">@Model.ReceivedDate?.ToString("MMM dd, yyyy HH:mm")</p>
+                                <small>By @Model.ReceivedByUserId</small>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="timeline-item">
+                            <div class="timeline-marker bg-warning"></div>
+                            <div class="timeline-content">
+                                <h6>Awaiting Receipt</h6>
+                                <p class="text-muted mb-1">Pending warehouse confirmation</p>
+                                <small>Status: In Transit</small>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .timeline {
+        position: relative;
+        padding: 0;
+    }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 15px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #dee2e6;
+        }
+
+    .timeline-item {
+        position: relative;
+        padding-left: 40px;
+        padding-bottom: 20px;
+    }
+
+    .timeline-marker {
+        position: absolute;
+        left: 7px;
+        top: 0;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: 2px solid #fff;
+        z-index: 1;
+    }
+
+    .timeline-content h6 {
+        margin-bottom: 5px;
+        font-weight: 600;
+    }
+</style>

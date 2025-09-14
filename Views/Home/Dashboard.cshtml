@@ -1,0 +1,356 @@
+﻿@model SupplyChainSystem.Models.ViewModels.DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="row mb-4">
+    <div class="col-12">
+        <h1>
+            <i class="fas fa-tachometer-alt"></i> Dashboard
+            <small class="text-muted">- @Model.UserRole</small>
+        </h1>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card stats-card">
+            <div class="card-body text-center">
+                <i class="fas fa-shipping-fast fa-2x text-primary mb-2"></i>
+                <h3 class="text-primary">@Model.TotalShipped</h3>
+                <p class="text-muted mb-0">Total Shipped</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stats-card">
+            <div class="card-body text-center">
+                <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                <h3 class="text-success">@Model.TotalReceived</h3>
+                <p class="text-muted mb-0">Total Received</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stats-card">
+            <div class="card-body text-center">
+                <i class="fas fa-clock fa-2x text-warning mb-2"></i>
+                <h3 class="text-warning">@Model.PendingCount</h3>
+                <p class="text-muted mb-0">Pending</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stats-card">
+            <div class="card-body text-center">
+                <i class="fas fa-warehouse fa-2x @(Model.IsNearCapacity ? "text-danger" : "text-info") mb-2"></i>
+                <h3 class="@(Model.IsNearCapacity ? "text-danger" : "text-info")">@Model.TotalInventory</h3>
+                <p class="text-muted mb-0">Inventory</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Warehouse Capacity -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-warehouse"></i> Warehouse Capacity
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Current: @Model.TotalInventory / @Model.WarehouseCapacity units</span>
+                    <span>Available: @Model.AvailableCapacity units</span>
+                </div>
+                <div class="capacity-bar">
+                    @{
+                        var percentage = Model.WarehouseCapacity > 0 ? (Model.TotalInventory * 100) / Model.WarehouseCapacity : 0;
+                        var capacityClass = percentage >= 90 ? "capacity-danger" : percentage >= 75 ? "capacity-warning" : "capacity-normal";
+                    }
+                    <div class="capacity-fill @capacityClass" style="width: @percentage%"></div>
+                </div>
+                <small class="text-muted">@percentage% of capacity used</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Action Buttons -->
+<div class="row mb-4">
+    <div class="col-12">
+        @if (Model.UserRole == UserRole.FactoryManager)
+        {
+            <a href="@Url.Action("Create", "Shipment")" class="btn btn-primary me-2">
+                <i class="fas fa-plus"></i> Record New Shipment
+            </a>
+        }
+        else if (Model.UserRole == UserRole.WarehouseStaff)
+        {
+            <a href="@Url.Action("Reports", "Shipment")" class="btn btn-info me-2">
+                <i class="fas fa-chart-bar"></i> View Reports
+            </a>
+        }
+    </div>
+</div>
+
+<!-- Content based on User Role -->
+@if (Model.UserRole == UserRole.FactoryManager)
+{
+    <!-- Factory Manager View: Pending Shipments -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-clock"></i> Pending Shipments
+                        <span class="badge bg-warning ms-2">@Model.PendingShipments.Count</span>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.PendingShipments.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Product ID</th>
+                                        <th>Quantity</th>
+                                        <th>Shipment Date</th>
+                                        <th>Created Date</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var shipment in Model.PendingShipments)
+                                    {
+                                        <tr>
+                                            <td><strong>@shipment.ProductId</strong></td>
+                                            <td>@shipment.Quantity units</td>
+                                            <td>@shipment.ShipmentDate.ToString("yyyy-MM-dd")</td>
+                                            <td>@shipment.CreatedDate.ToString("yyyy-MM-dd HH:mm")</td>
+                                            <td>
+                                                <span class="badge bg-warning">
+                                                    <i class="fas fa-clock"></i> Pending
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <a href="@Url.Action("Details", "Shipment", new { id = shipment.Id })"
+                                                   class="btn btn-sm btn-outline-info">
+                                                    <i class="fas fa-eye"></i> View
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-4">
+                            <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No pending shipments</h5>
+                            <p class="text-muted">All shipments have been received by warehouse staff.</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <!-- Warehouse Staff View: Pending and Received Shipments -->
+    <div class="row">
+        <!-- Pending Shipments to Receive -->
+        <div class="col-12 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-truck"></i> Shipments to Receive
+                        <span class="badge bg-warning ms-2">@Model.PendingShipments.Count</span>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.PendingShipments.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Product ID</th>
+                                        <th>Quantity</th>
+                                        <th>Shipment Date</th>
+                                        <th>Shipped By</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var shipment in Model.PendingShipments)
+                                    {
+                                        <tr id="shipment-@shipment.Id">
+                                            <td><strong>@shipment.ProductId</strong></td>
+                                            <td>@shipment.Quantity units</td>
+                                            <td>@shipment.ShipmentDate.ToString("yyyy-MM-dd")</td>
+                                            <td>@shipment.CreatedByUserId</td>
+                                            <td>
+                                                <button class="btn btn-success btn-sm me-2"
+                                                        onclick="receiveShipment(@shipment.Id, '@shipment.ProductId')">
+                                                    <i class="fas fa-check"></i> Receive
+                                                </button>
+                                                <a href="@Url.Action("Details", "Shipment", new { id = shipment.Id })"
+                                                   class="btn btn-sm btn-outline-info">
+                                                    <i class="fas fa-eye"></i> View
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-4">
+                            <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+                            <h5 class="text-success">All shipments received!</h5>
+                            <p class="text-muted">There are no pending shipments to receive.</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Recently Received Shipments -->
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-check-circle"></i> Recently Received Shipments
+                        <span class="badge bg-success ms-2">@Model.ReceivedShipments.Count</span>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.ReceivedShipments.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Product ID</th>
+                                        <th>Quantity</th>
+                                        <th>Shipment Date</th>
+                                        <th>Received Date</th>
+                                        <th>Received By</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var shipment in Model.ReceivedShipments)
+                                    {
+                                        <tr>
+                                            <td><strong>@shipment.ProductId</strong></td>
+                                            <td>@shipment.Quantity units</td>
+                                            <td>@shipment.ShipmentDate.ToString("yyyy-MM-dd")</td>
+                                            <td>@shipment.ReceivedDate?.ToString("yyyy-MM-dd HH:mm")</td>
+                                            <td>@shipment.ReceivedByUserId</td>
+                                            <td>
+                                                <a href="@Url.Action("Details", "Shipment", new { id = shipment.Id })"
+                                                   class="btn btn-sm btn-outline-info">
+                                                    <i class="fas fa-eye"></i> View
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-4">
+                            <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No received shipments yet</h5>
+                            <p class="text-muted">Received shipments will appear here.</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        function receiveShipment(shipmentId, productId) {
+            if (!confirm('Are you sure you want to receive shipment for ' + productId + '?')) {
+                return;
+            }
+
+            const notes = prompt('Add any notes for receiving this shipment (optional):');
+
+            $.ajax({
+                url: '@Url.Action("Receive", "Shipment")',
+                type: 'POST',
+                data: {
+                    shipmentId: shipmentId,
+                    receivedNotes: notes,
+                    __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                },
+                success: function(result) {
+                    if (result.success) {
+                        showNotification('success', result.message);
+                        $('#shipment-' + shipmentId).fadeOut(500, function() {
+                            $(this).remove();
+                            // Refresh page to update statistics
+                            setTimeout(() => location.reload(), 1000);
+                        });
+                    } else {
+                        showNotification('error', result.message);
+                    }
+                },
+                error: function() {
+                    showNotification('error', 'An error occurred while receiving the shipment.');
+                }
+            });
+        }
+
+        function showNotification(type, message) {
+            const alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
+            const icon = type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle';
+
+            const notification = $(`
+                <div class="alert ${alertClass} alert-dismissible fade show notification" role="alert">
+                    <i class="fas ${icon}"></i> ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `);
+
+            $('body').append(notification);
+
+            setTimeout(() => {
+                notification.alert('close');
+            }, 5000);
+        }
+
+        // Add CSRF token to AJAX requests
+        $.ajaxSetup({
+            beforeSend: function(xhr, settings) {
+                if (settings.type !== 'GET' && settings.type !== 'HEAD') {
+                    var token = $('input[name="__RequestVerificationToken"]').val();
+                    if (token) {
+                        xhr.setRequestHeader("RequestVerificationToken", token);
+                    }
+                }
+            }
+        });
+    </script>
+}
+
+<!-- Hidden CSRF token for AJAX requests -->
+@Html.AntiForgeryToken()
